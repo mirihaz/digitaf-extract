@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "digitaf-parser"
+version = "0.1.0"
+description = "Dependency-free client + parser for the DigiTaf monthly guide (no DB coupling)."
+requires-python = ">=3.11"
+dependencies = [
+    "beautifulsoup4",
+    "lxml",
+    "httpx",
+    "python-dateutil",
+    "pydantic",
+]
+
+[tool.setuptools.packages.find]
+include = ["digitaf_parser*"]
