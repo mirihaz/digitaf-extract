@@ -123,12 +123,18 @@ export default function HomeClient() {
             top: { md: 16 },
             maxHeight: { md: "calc(100vh - 32px)" },
             overflowY: { md: "auto" },
+            // Scrolling in `ltr` puts the scrollbar on the right even though
+            // the page is RTL; the nested `rtl` box restores normal reading
+            // direction for the content itself.
+            direction: "ltr",
           }}
         >
-          <Typography variant="h6" sx={{ mb: 1.5 }}>
-            {format(selectedDate, "EEEE, d בMMMM", { locale: he })}
-          </Typography>
-          <ActivityList events={dayEvents} isLoading={isLoading} />
+          <Box sx={{ direction: "rtl" }}>
+            <Typography variant="h6" sx={{ mb: 1.5 }}>
+              {format(selectedDate, "EEEE, d בMMMM", { locale: he })}
+            </Typography>
+            <ActivityList events={dayEvents} isLoading={isLoading} />
+          </Box>
         </Box>
       </Stack>
     </Container>
