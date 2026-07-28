@@ -9,6 +9,11 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     tz: str = "Asia/Jerusalem"
 
+    # GetEvBenList auto-discovery of the current guide's ItemID isn't wired up
+    # yet (see parser/digitaf_parser/client.py), so it's set manually each
+    # month until that's built.
+    digitaf_item_id: int = 14051
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
