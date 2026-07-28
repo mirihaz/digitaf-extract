@@ -102,6 +102,18 @@ export default function HomeClient() {
       />
 
       <Stack direction={{ xs: "column", md: "row" }} spacing={3} alignItems="flex-start">
+        <Box sx={{ flex: "2 1 480px", minWidth: 0, width: "100%" }}>
+          <ActivityCalendar
+            view={view}
+            selectedDate={selectedDate}
+            events={events}
+            onViewChange={(nextView) => updateParams({ view: nextView })}
+            onSelectDate={(nextDate) => updateParams({ date: format(nextDate, "yyyy-MM-dd") })}
+          />
+
+          <LocationsMap locations={locations} />
+        </Box>
+
         <Box
           sx={{
             flex: "1 1 340px",
@@ -117,18 +129,6 @@ export default function HomeClient() {
             {format(selectedDate, "EEEE, d בMMMM", { locale: he })}
           </Typography>
           <ActivityList events={dayEvents} isLoading={isLoading} />
-        </Box>
-
-        <Box sx={{ flex: "2 1 480px", minWidth: 0, width: "100%" }}>
-          <ActivityCalendar
-            view={view}
-            selectedDate={selectedDate}
-            events={events}
-            onViewChange={(nextView) => updateParams({ view: nextView })}
-            onSelectDate={(nextDate) => updateParams({ date: format(nextDate, "yyyy-MM-dd") })}
-          />
-
-          <LocationsMap locations={locations} />
         </Box>
       </Stack>
     </Container>
