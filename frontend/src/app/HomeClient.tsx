@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Container, Typography } from "@mui/material";
 import { format, parseISO } from "date-fns";
@@ -10,7 +11,10 @@ import ActivityList from "@/components/activities/ActivityList";
 import FiltersBar, { type FiltersValue } from "@/components/filters/FiltersBar";
 import { useEvents } from "@/lib/hooks";
 import { getViewRange } from "@/lib/dateRange";
-import type { CalendarView, TimeOfDay } from "@/types";
+import type { CalendarView, Location, TimeOfDay } from "@/types";
+
+// Leaflet touches `window` at import time, so the map can only render client-side.
+const LocationsMap = dynamic(() => import("@/components/map/LocationsMap"), { ssr: false });
 
 function parseView(value: string | null): CalendarView {
   return value === "week" || value === "day" ? value : "month";
@@ -67,6 +71,14 @@ export default function HomeClient() {
   const selectedIso = format(selectedDate, "yyyy-MM-dd");
   const dayEvents = events.filter((event) => event.event_date === selectedIso);
 
+  const locations = useMemo(() => {
+    const byId = new Map<number, Location>();
+    for (const event of events) {
+      byId.set(event.location.id, event.location);
+    }
+    return Array.from(byId.values());
+  }, [events]);
+
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
       <Typography variant="h4" component="h1" gutterBottom>
@@ -95,6 +107,8 @@ export default function HomeClient() {
         onViewChange={(nextView) => updateParams({ view: nextView })}
         onSelectDate={(nextDate) => updateParams({ date: format(nextDate, "yyyy-MM-dd") })}
       />
+
+      <LocationsMap locations={locations} />
 
       <Typography variant="h6" sx={{ mb: 1.5 }}>
         {format(selectedDate, "EEEE, d MMMM")}

@@ -8,6 +8,7 @@ from digitaf_parser.parser import parse_guide_html
 
 from app.core.config import settings
 from app.db.models import Event, Location, RawImport
+from app.importer.geocoding import geocode_location
 
 _DATE_FIELD_FORMAT = "%d/%m/%Y %H:%M:%S"
 
@@ -34,7 +35,13 @@ def run_import(db: Session, trigger: str) -> RawImport:
         for parsed_location in parsed_locations:
             location = db.query(Location).filter_by(name=parsed_location.name).one_or_none()
             if location is None:
-                location = Location(name=parsed_location.name, area=parsed_location.area)
+                coordinates = geocode_location(parsed_location.name)
+                location = Location(
+                    name=parsed_location.name,
+                    area=parsed_location.area,
+                    latitude=coordinates[0] if coordinates else None,
+                    longitude=coordinates[1] if coordinates else None,
+                )
                 db.add(location)
                 db.flush()
             elif parsed_location.area and location.area != parsed_location.area:
