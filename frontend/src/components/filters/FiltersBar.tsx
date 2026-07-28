@@ -5,9 +5,9 @@ import { useLocations } from "@/lib/hooks";
 import type { TimeOfDay } from "@/types";
 
 const TIME_OF_DAY_LABELS: Record<TimeOfDay, string> = {
-  morning: "Morning",
-  afternoon: "Afternoon",
-  evening: "Evening",
+  morning: "בוקר",
+  afternoon: "צהריים",
+  evening: "ערב",
 };
 
 export interface FiltersValue {
@@ -33,13 +33,13 @@ export default function FiltersBar({ value, onChange }: FiltersBarProps) {
     <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 3 }}>
       <TextField
         select
-        label="Area"
+        label="אזור"
         size="small"
         sx={{ minWidth: 160 }}
         value={value.area ?? ""}
         onChange={(e) => onChange({ ...value, area: e.target.value || undefined, locationId: undefined })}
       >
-        <MenuItem value="">All areas</MenuItem>
+        <MenuItem value="">כל האזורים</MenuItem>
         {areas.map((area) => (
           <MenuItem key={area} value={area}>
             {area}
@@ -49,13 +49,13 @@ export default function FiltersBar({ value, onChange }: FiltersBarProps) {
 
       <TextField
         select
-        label="Location"
+        label="מיקום"
         size="small"
         sx={{ minWidth: 220 }}
         value={value.locationId ?? ""}
         onChange={(e) => onChange({ ...value, locationId: e.target.value ? Number(e.target.value) : undefined })}
       >
-        <MenuItem value="">All locations</MenuItem>
+        <MenuItem value="">כל המיקומים</MenuItem>
         {locationsInArea.map((location) => (
           <MenuItem key={location.id} value={location.id}>
             {location.name}
@@ -64,7 +64,7 @@ export default function FiltersBar({ value, onChange }: FiltersBarProps) {
       </TextField>
 
       <TextField
-        label="Age (months)"
+        label="גיל (בחודשים)"
         type="number"
         size="small"
         sx={{ minWidth: 140 }}
@@ -75,13 +75,13 @@ export default function FiltersBar({ value, onChange }: FiltersBarProps) {
 
       <TextField
         select
-        label="Time of day"
+        label="שעת היום"
         size="small"
         sx={{ minWidth: 160 }}
         value={value.timeOfDay ?? ""}
         onChange={(e) => onChange({ ...value, timeOfDay: (e.target.value as TimeOfDay) || undefined })}
       >
-        <MenuItem value="">Any time</MenuItem>
+        <MenuItem value="">כל שעה</MenuItem>
         {(Object.keys(TIME_OF_DAY_LABELS) as TimeOfDay[]).map((tod) => (
           <MenuItem key={tod} value={tod}>
             {TIME_OF_DAY_LABELS[tod]}

@@ -11,11 +11,11 @@ interface ActivityListProps {
 
 export default function ActivityList({ events, isLoading }: ActivityListProps) {
   if (isLoading) {
-    return <Typography color="text.secondary">Loading activities…</Typography>;
+    return <Typography color="text.secondary">טוען פעילויות…</Typography>;
   }
 
   if (events.length === 0) {
-    return <Typography color="text.secondary">No activities match your filters for this day.</Typography>;
+    return <Typography color="text.secondary">אין פעילויות התואמות את הסינון עבור יום זה.</Typography>;
   }
 
   const sorted = [...events].sort((a, b) => (a.start_time ?? "").localeCompare(b.start_time ?? ""));

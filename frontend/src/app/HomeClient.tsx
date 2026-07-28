@@ -3,8 +3,9 @@
 import { useCallback, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Container, Typography } from "@mui/material";
+import { Box, Container, Stack, Typography } from "@mui/material";
 import { format, parseISO } from "date-fns";
+import { he } from "date-fns/locale";
 
 import ActivityCalendar from "@/components/calendar/ActivityCalendar";
 import ActivityList from "@/components/activities/ActivityList";
@@ -80,12 +81,12 @@ export default function HomeClient() {
   }, [events]);
 
   return (
-    <Container maxWidth="md" sx={{ py: 4 }}>
+    <Container maxWidth="lg" sx={{ py: 4 }}>
       <Typography variant="h4" component="h1" gutterBottom>
-        DigiTaf Viewer
+        צופה דיגיטף
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 3 }}>
-        Browse official DigiTaf activities for parents in Tel Aviv.
+        עיינו בפעילויות דיגיטף הרשמיות להורים בתל אביב.
       </Typography>
 
       <FiltersBar
@@ -100,20 +101,36 @@ export default function HomeClient() {
         }
       />
 
-      <ActivityCalendar
-        view={view}
-        selectedDate={selectedDate}
-        events={events}
-        onViewChange={(nextView) => updateParams({ view: nextView })}
-        onSelectDate={(nextDate) => updateParams({ date: format(nextDate, "yyyy-MM-dd") })}
-      />
+      <Stack direction={{ xs: "column", md: "row" }} spacing={3} alignItems="flex-start">
+        <Box
+          sx={{
+            flex: "1 1 340px",
+            minWidth: 0,
+            width: "100%",
+            position: { md: "sticky" },
+            top: { md: 16 },
+            maxHeight: { md: "calc(100vh - 32px)" },
+            overflowY: { md: "auto" },
+          }}
+        >
+          <Typography variant="h6" sx={{ mb: 1.5 }}>
+            {format(selectedDate, "EEEE, d בMMMM", { locale: he })}
+          </Typography>
+          <ActivityList events={dayEvents} isLoading={isLoading} />
+        </Box>
 
-      <LocationsMap locations={locations} />
+        <Box sx={{ flex: "2 1 480px", minWidth: 0, width: "100%" }}>
+          <ActivityCalendar
+            view={view}
+            selectedDate={selectedDate}
+            events={events}
+            onViewChange={(nextView) => updateParams({ view: nextView })}
+            onSelectDate={(nextDate) => updateParams({ date: format(nextDate, "yyyy-MM-dd") })}
+          />
 
-      <Typography variant="h6" sx={{ mb: 1.5 }}>
-        {format(selectedDate, "EEEE, d MMMM")}
-      </Typography>
-      <ActivityList events={dayEvents} isLoading={isLoading} />
+          <LocationsMap locations={locations} />
+        </Box>
+      </Stack>
     </Container>
   );
 }

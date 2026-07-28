@@ -20,6 +20,9 @@ venv/
 # Docker
 docker/volumes/
 
+# Local dev scratch (isolated Postgres instance, logs, driver scripts)
+.devdata/
+
 # OS
 .DS_Store
 Thumbs.db

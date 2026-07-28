@@ -49,7 +49,7 @@ export default function LocationsMap({ locations }: LocationsMapProps) {
       </Box>
       {locations.length > withCoordinates.length && (
         <Typography variant="caption" color="text.secondary">
-          {locations.length - withCoordinates.length} location(s) without a mappable address are not shown.
+          {locations.length - withCoordinates.length} מיקומים ללא כתובת הניתנת למיפוי אינם מוצגים.
         </Typography>
       )}
     </Box>

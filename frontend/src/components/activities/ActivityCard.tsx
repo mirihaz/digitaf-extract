@@ -5,9 +5,9 @@ import { OFFICIAL_DIGITAF_URL } from "@/lib/api";
 import type { Event } from "@/types";
 
 const TIME_OF_DAY_LABELS: Record<string, string> = {
-  morning: "Morning",
-  afternoon: "Afternoon",
-  evening: "Evening",
+  morning: "בוקר",
+  afternoon: "צהריים",
+  evening: "ערב",
 };
 
 interface ActivityCardProps {

@@ -24,6 +24,7 @@ import {
   startOfMonth,
   startOfWeek,
 } from "date-fns";
+import { he } from "date-fns/locale";
 import type { CalendarView, Event } from "@/types";
 import { WEEK_STARTS_ON } from "@/lib/dateRange";
 
@@ -34,6 +35,9 @@ interface ActivityCalendarProps {
   onViewChange: (view: CalendarView) => void;
   onSelectDate: (date: Date) => void;
 }
+
+// Sunday-first, matching WEEK_STARTS_ON.
+const DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 
 function countsByDay(events: Event[]): Map<string, number> {
   const counts = new Map<string, number>();
@@ -82,14 +86,14 @@ export default function ActivityCalendar({
     <Box sx={{ mb: 3 }}>
       <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1 }}>
         <Stack direction="row" alignItems="center" spacing={1}>
-          <IconButton onClick={goPrev} size="small" aria-label="Previous">
-            <ChevronLeftIcon />
+          <IconButton onClick={goPrev} size="small" aria-label="הקודם">
+            <ChevronRightIcon />
           </IconButton>
           <Typography variant="h6" sx={{ minWidth: 160, textAlign: "center" }}>
-            {format(selectedDate, view === "day" ? "d MMMM yyyy" : "MMMM yyyy")}
+            {format(selectedDate, view === "day" ? "d בMMMM yyyy" : "MMMM yyyy", { locale: he })}
           </Typography>
-          <IconButton onClick={goNext} size="small" aria-label="Next">
-            <ChevronRightIcon />
+          <IconButton onClick={goNext} size="small" aria-label="הבא">
+            <ChevronLeftIcon />
           </IconButton>
         </Stack>
 
@@ -99,50 +103,72 @@ export default function ActivityCalendar({
           value={view}
           onChange={(_, next) => next && onViewChange(next)}
         >
-          <ToggleButton value="month">Month</ToggleButton>
-          <ToggleButton value="week">Week</ToggleButton>
-          <ToggleButton value="day">Day</ToggleButton>
+          <ToggleButton value="month">חודש</ToggleButton>
+          <ToggleButton value="week">שבוע</ToggleButton>
+          <ToggleButton value="day">יום</ToggleButton>
         </ToggleButtonGroup>
       </Stack>
 
       {view !== "day" && (
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: "repeat(7, 1fr)",
-            gap: 0.5,
-          }}
-        >
-          {days.map((day) => {
-            const iso = format(day, "yyyy-MM-dd");
-            const count = counts.get(iso) ?? 0;
-            const selected = isSameDay(day, selectedDate);
-            const dimmed = view === "month" && !isSameMonth(day, selectedDate);
-
-            return (
-              <Box
-                key={iso}
-                onClick={() => onSelectDate(day)}
-                sx={{
-                  cursor: "pointer",
-                  borderRadius: 1,
-                  p: 1,
-                  textAlign: "center",
-                  bgcolor: selected ? "primary.main" : "transparent",
-                  color: selected ? "primary.contrastText" : dimmed ? "text.disabled" : "text.primary",
-                  "&:hover": { bgcolor: selected ? "primary.main" : "action.hover" },
-                }}
+        <>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "repeat(7, 1fr)",
+              gap: 0.5,
+              mb: 0.5,
+            }}
+          >
+            {DAY_NAMES.map((name) => (
+              <Typography
+                key={name}
+                variant="caption"
+                color="text.secondary"
+                sx={{ textAlign: "center" }}
               >
-                <Typography variant="body2">{format(day, "d")}</Typography>
-                {count > 0 && (
-                  <Typography variant="caption" sx={{ display: "block", opacity: 0.8 }}>
-                    {count}
-                  </Typography>
-                )}
-              </Box>
-            );
-          })}
-        </Box>
+                {name}
+              </Typography>
+            ))}
+          </Box>
+
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "repeat(7, 1fr)",
+              gap: 0.5,
+            }}
+          >
+            {days.map((day) => {
+              const iso = format(day, "yyyy-MM-dd");
+              const count = counts.get(iso) ?? 0;
+              const selected = isSameDay(day, selectedDate);
+              const dimmed = view === "month" && !isSameMonth(day, selectedDate);
+
+              return (
+                <Box
+                  key={iso}
+                  onClick={() => onSelectDate(day)}
+                  sx={{
+                    cursor: "pointer",
+                    borderRadius: 1,
+                    p: 1,
+                    textAlign: "center",
+                    bgcolor: selected ? "primary.main" : "transparent",
+                    color: selected ? "primary.contrastText" : dimmed ? "text.disabled" : "text.primary",
+                    "&:hover": { bgcolor: selected ? "primary.main" : "action.hover" },
+                  }}
+                >
+                  <Typography variant="body2">{format(day, "d")}</Typography>
+                  {count > 0 && (
+                    <Typography variant="caption" sx={{ display: "block", opacity: 0.8 }}>
+                      {count}
+                    </Typography>
+                  )}
+                </Box>
+              );
+            })}
+          </Box>
+        </>
       )}
     </Box>
   );
