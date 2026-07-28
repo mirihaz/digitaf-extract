@@ -1,0 +1,149 @@
+"use client";
+
+import { useMemo } from "react";
+import {
+  Box,
+  IconButton,
+  Stack,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from "@mui/material";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import {
+  addDays,
+  addMonths,
+  addWeeks,
+  eachDayOfInterval,
+  endOfMonth,
+  endOfWeek,
+  format,
+  isSameDay,
+  isSameMonth,
+  startOfMonth,
+  startOfWeek,
+} from "date-fns";
+import type { CalendarView, Event } from "@/types";
+import { WEEK_STARTS_ON } from "@/lib/dateRange";
+
+interface ActivityCalendarProps {
+  view: CalendarView;
+  selectedDate: Date;
+  events: Event[];
+  onViewChange: (view: CalendarView) => void;
+  onSelectDate: (date: Date) => void;
+}
+
+function countsByDay(events: Event[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const event of events) {
+    counts.set(event.event_date, (counts.get(event.event_date) ?? 0) + 1);
+  }
+  return counts;
+}
+
+export default function ActivityCalendar({
+  view,
+  selectedDate,
+  events,
+  onViewChange,
+  onSelectDate,
+}: ActivityCalendarProps) {
+  const counts = useMemo(() => countsByDay(events), [events]);
+
+  const days = useMemo(() => {
+    if (view === "day") return [selectedDate];
+    if (view === "week") {
+      return eachDayOfInterval({
+        start: startOfWeek(selectedDate, { weekStartsOn: WEEK_STARTS_ON }),
+        end: endOfWeek(selectedDate, { weekStartsOn: WEEK_STARTS_ON }),
+      });
+    }
+    return eachDayOfInterval({
+      start: startOfWeek(startOfMonth(selectedDate), { weekStartsOn: WEEK_STARTS_ON }),
+      end: endOfWeek(endOfMonth(selectedDate), { weekStartsOn: WEEK_STARTS_ON }),
+    });
+  }, [view, selectedDate]);
+
+  function goPrev() {
+    if (view === "day") onSelectDate(addDays(selectedDate, -1));
+    else if (view === "week") onSelectDate(addWeeks(selectedDate, -1));
+    else onSelectDate(addMonths(selectedDate, -1));
+  }
+
+  function goNext() {
+    if (view === "day") onSelectDate(addDays(selectedDate, 1));
+    else if (view === "week") onSelectDate(addWeeks(selectedDate, 1));
+    else onSelectDate(addMonths(selectedDate, 1));
+  }
+
+  return (
+    <Box sx={{ mb: 3 }}>
+      <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1 }}>
+        <Stack direction="row" alignItems="center" spacing={1}>
+          <IconButton onClick={goPrev} size="small" aria-label="Previous">
+            <ChevronLeftIcon />
+          </IconButton>
+          <Typography variant="h6" sx={{ minWidth: 160, textAlign: "center" }}>
+            {format(selectedDate, view === "day" ? "d MMMM yyyy" : "MMMM yyyy")}
+          </Typography>
+          <IconButton onClick={goNext} size="small" aria-label="Next">
+            <ChevronRightIcon />
+          </IconButton>
+        </Stack>
+
+        <ToggleButtonGroup
+          exclusive
+          size="small"
+          value={view}
+          onChange={(_, next) => next && onViewChange(next)}
+        >
+          <ToggleButton value="month">Month</ToggleButton>
+          <ToggleButton value="week">Week</ToggleButton>
+          <ToggleButton value="day">Day</ToggleButton>
+        </ToggleButtonGroup>
+      </Stack>
+
+      {view !== "day" && (
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: "repeat(7, 1fr)",
+            gap: 0.5,
+          }}
+        >
+          {days.map((day) => {
+            const iso = format(day, "yyyy-MM-dd");
+            const count = counts.get(iso) ?? 0;
+            const selected = isSameDay(day, selectedDate);
+            const dimmed = view === "month" && !isSameMonth(day, selectedDate);
+
+            return (
+              <Box
+                key={iso}
+                onClick={() => onSelectDate(day)}
+                sx={{
+                  cursor: "pointer",
+                  borderRadius: 1,
+                  p: 1,
+                  textAlign: "center",
+                  bgcolor: selected ? "primary.main" : "transparent",
+                  color: selected ? "primary.contrastText" : dimmed ? "text.disabled" : "text.primary",
+                  "&:hover": { bgcolor: selected ? "primary.main" : "action.hover" },
+                }}
+              >
+                <Typography variant="body2">{format(day, "d")}</Typography>
+                {count > 0 && (
+                  <Typography variant="caption" sx={{ display: "block", opacity: 0.8 }}>
+                    {count}
+                  </Typography>
+                )}
+              </Box>
+            );
+          })}
+        </Box>
+      )}
+    </Box>
+  );
+}
