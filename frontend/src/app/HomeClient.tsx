@@ -10,6 +10,7 @@ import { he } from "date-fns/locale";
 import ActivityCalendar from "@/components/calendar/ActivityCalendar";
 import ActivityList from "@/components/activities/ActivityList";
 import FiltersBar, { type FiltersValue } from "@/components/filters/FiltersBar";
+import HeroIllustration from "@/components/HeroIllustration";
 import { useEvents } from "@/lib/hooks";
 import { getViewRange } from "@/lib/dateRange";
 import type { CalendarView, Location, TimeOfDay } from "@/types";
@@ -82,8 +83,10 @@ export default function HomeClient() {
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
+      <HeroIllustration />
+
       <Typography variant="h4" component="h1" gutterBottom>
-        צופה דיגיטף
+        פעילויות דיגיטף
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 3 }}>
         עיינו בפעילויות דיגיטף הרשמיות להורים בתל אביב.

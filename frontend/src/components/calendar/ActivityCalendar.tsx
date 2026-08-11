@@ -27,6 +27,7 @@ import {
 import { he } from "date-fns/locale";
 import type { CalendarView, Event } from "@/types";
 import { WEEK_STARTS_ON } from "@/lib/dateRange";
+import { accents } from "@/lib/colors";
 
 interface ActivityCalendarProps {
   view: CalendarView;
@@ -83,7 +84,16 @@ export default function ActivityCalendar({
   }
 
   return (
-    <Box sx={{ mb: 3 }}>
+    <Box
+      sx={{
+        mb: 3,
+        p: 2,
+        borderRadius: 3,
+        bgcolor: "background.paper",
+        border: "1px solid #E8DFD0",
+        boxShadow: "0 2px 12px rgba(120,100,70,0.08)",
+      }}
+    >
       <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1 }}>
         <Stack direction="row" alignItems="center" spacing={1}>
           <IconButton onClick={goPrev} size="small" aria-label="הקודם">
@@ -150,7 +160,7 @@ export default function ActivityCalendar({
                   onClick={() => onSelectDate(day)}
                   sx={{
                     cursor: "pointer",
-                    borderRadius: 1,
+                    borderRadius: 2,
                     p: 1,
                     textAlign: "center",
                     bgcolor: selected ? "primary.main" : "transparent",
@@ -160,9 +170,16 @@ export default function ActivityCalendar({
                 >
                   <Typography variant="body2">{format(day, "d")}</Typography>
                   {count > 0 && (
-                    <Typography variant="caption" sx={{ display: "block", opacity: 0.8 }}>
-                      {count}
-                    </Typography>
+                    <Box
+                      sx={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: "50%",
+                        mx: "auto",
+                        mt: 0.5,
+                        bgcolor: selected ? "primary.contrastText" : accents.sand.main,
+                      }}
+                    />
                   )}
                 </Box>
               );

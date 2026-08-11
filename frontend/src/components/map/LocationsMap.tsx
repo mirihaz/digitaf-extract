@@ -30,8 +30,17 @@ export default function LocationsMap({ locations }: LocationsMapProps) {
   );
 
   return (
-    <Box sx={{ mb: 3 }}>
-      <Box sx={{ height: 320, borderRadius: 1, overflow: "hidden" }}>
+    <Box
+      sx={{
+        mb: 3,
+        p: 1,
+        borderRadius: 3,
+        bgcolor: "background.paper",
+        border: "1px solid #E8DFD0",
+        boxShadow: "0 2px 12px rgba(120,100,70,0.08)",
+      }}
+    >
+      <Box sx={{ height: 320, borderRadius: 2, overflow: "hidden" }}>
         <MapContainer center={TEL_AVIV_CENTER} zoom={12} style={{ height: "100%", width: "100%" }}>
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -48,7 +57,7 @@ export default function LocationsMap({ locations }: LocationsMapProps) {
         </MapContainer>
       </Box>
       {locations.length > withCoordinates.length && (
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", px: 1, pt: 0.5 }}>
           {locations.length - withCoordinates.length} מיקומים ללא כתובת הניתנת למיפוי אינם מוצגים.
         </Typography>
       )}
