@@ -9,9 +9,11 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     tz: str = "Asia/Jerusalem"
 
-    # GetEvBenList auto-discovery of the current guide's ItemID isn't wired up
-    # yet (see parser/digitaf_parser/client.py), so it's set manually each
-    # month until that's built.
+    # Bootstrap seed only: used to start the forward scan in
+    # digitaf_parser.discovery the very first time the importer runs against
+    # an empty database (no prior successful RawImport to read the current
+    # ItemID(s) from). Every subsequent run discovers the current ID(s)
+    # itself and ignores this value.
     digitaf_item_id: int = 14051
 
     @property

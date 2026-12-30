@@ -1,22 +1,44 @@
 # DigiTaf Viewer
 
-A lightweight, calendar-first web app for browsing official DigiTaf activities in Tel Aviv.
+A simple, phone-first web app that answers one question: what can I do with my child today or in the next few days? It shows the official DigiTaf activities in Tel Aviv. It is not an official site.
 
-See [PRD.md](PRD.md) for scope and [CLAUDE.md](CLAUDE.md) for stack/process, and [docs/discovery-summary.md](docs/discovery-summary.md) for the data source.
+See [PRD.md](PRD.md) for what it does and why, and [CLAUDE.md](CLAUDE.md) for the stack and process.
 
-## Prerequisites
+## How it works
 
-- Docker Desktop (this project is Docker-only — no native Node/Python setup needed)
+1. A scheduled job ([.github/workflows/publish.yml](.github/workflows/publish.yml)) reads the official monthly guides with the code in `parser/` and writes `frontend/public/data/activities.json`.
+2. The same workflow builds the website in `frontend/` as static files and publishes it to GitHub Pages.
 
-## Running
+There is no server and no database. If the job fails, the last good version stays online and GitHub emails the owner.
+
+## Running it on your computer
+
+You need Node 22 or newer.
 
 ```bash
-cp .env.example .env
-docker compose up --build
+cd frontend
+npm install
+npm run dev
 ```
 
-- Frontend: http://localhost:3000
-- Backend API docs (Swagger): http://localhost:8000/docs
-- Backend health check: http://localhost:8000/health
+Then open http://localhost:3000.
 
-Source under `backend/` and `frontend/` is bind-mounted into the containers, so edits hot-reload without rebuilding.
+## Updating the activities by hand
+
+You need Python 3.11 or newer. The job takes a few minutes, because the place lookup allows one request per second.
+
+```bash
+pip install -e ./parser
+python -m digitaf_parser.update frontend/public/data/activities.json --force
+```
+
+## Tests
+
+```bash
+cd parser && python -m pytest
+cd frontend && npm test
+```
+
+## Previous version
+
+`backend/`, `docker/` and `docker-compose.yml` belong to the earlier version with a server and a database. They are removed once the new version works online.

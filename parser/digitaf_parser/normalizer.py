@@ -19,12 +19,45 @@ _TIME_OF_DAY_PATTERNS = [
     (re.compile(r"ערב"), "evening"),
 ]
 
-# "לגיל/לגילי X-Y" or "לגיל/לגילי X" — age given in years (possibly fractional).
-_AGE_YEARS_RANGE_RE = re.compile(r"(?:לגיל(?:י)?|מגיל)\s*(\d+(?:\.\d+)?)\s*(?:[-–]\s*(\d+(?:\.\d+)?))?")
-# "X-Y חוד'/חודשים" — age given directly in months.
-_AGE_MONTHS_RANGE_RE = re.compile(r"(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)\s*חוד")
-# "עד גיל X" — up to age X (years), no explicit minimum.
-_AGE_UP_TO_RE = re.compile(r"עד\s*גיל\s*(\d+(?:\.\d+)?)")
+# Developmental stages the guide uses instead of ages, in months: when a stage
+# starts, and how long "up to" that stage stretches. Standing from 9 and walking
+# from 12 are PRD decisions; the ends overlap a little on purpose, since not
+# every baby reaches a stage on time.
+_STAGE_START = {"לידה": 0, "זחילה": 6, "עמידה": 9, "הליכה": 12, "צעדים ראשונים": 12}
+_STAGE_END = {"לידה": 1, "זחילה": 8, "עמידה": 12, "הליכה": 15, "צעדים ראשונים": 15}
+_WORD_AGES = {"חצי שנה": 6, "שנתיים": 24, "שנה": 12, "חודש": 1}
+
+_STAGE = r"(?:לידה|זחילה|עמידה|הליכה|צעדים ראשונים)"
+_MONTHS_UNIT = r"(?:חודשים|חוד['׳]?|ח['׳])"
+_NUMBER = rf"\d+(?:\.\d+)?(?:\s*{_MONTHS_UNIT})?"
+_WORD_AGE = r"(?:חצי שנה|שנתיים|שנה|חודש(?!ים))"
+_AGE_WORD = r"(?:גילאי|גילי|גיל)"
+_UP_TO = rf"\s*(?:ו?עד|[-–])\s*(?:ל?שלב\s+|ל?{_AGE_WORD}\s+)?"
+_END = rf"(?:{_STAGE}|{_NUMBER}|{_WORD_AGE})(?:\s+וצעדים ראשונים)?"
+
+_AGE_PATTERNS = [
+    # "הליכה עד גיל 3", "לשלב זחילה עד עמידה וצעדים ראשונים", "לידה-6 חוד'"
+    re.compile(rf"(?:שלב\s+)?(?:{_AGE_WORD}\s+)?(?P<low>{_STAGE}){_UP_TO}(?P<high>{_END})"),
+    # "גילי 1.5-3", "מגיל 4 ח' עד זחילה", "לגיל 6-16 חוד'"
+    re.compile(rf"{_AGE_WORD}\s*(?P<low>{_NUMBER}|{_WORD_AGE}){_UP_TO}(?P<high>{_END})"),
+    # "16-36 חודשים"
+    re.compile(rf"(?P<low>\d+(?:\.\d+)?)\s*[-–]\s*(?P<high>\d+(?:\.\d+)?\s*{_MONTHS_UNIT})"),
+    # "עד גיל 3", "עד שלב זחילה"
+    re.compile(rf"עד\s+(?:שלב\s+|{_AGE_WORD}\s+)(?P<high>{_END})"),
+    # "מגיל שנה", "גילי 1.5"
+    re.compile(rf"{_AGE_WORD}\s*(?P<low>{_NUMBER}|{_WORD_AGE})"),
+    # "לשלב זחילה", or a title that ends in "- הליכה". A bare "לידה" is not an
+    # age: it also appears in "פילאטיס לאחר לידה".
+    re.compile(r"(?:שלב\s+|[-–]\s*(?=\S+\s*$))(?P<only>זחילה|עמידה|הליכה)"),
+]
+
+_TITLE_SEPARATOR_RE = re.compile(r"\s+[-–]+\s*|\s*[-–]+\s+")
+_TIME_ONLY_RE = re.compile(r"(?:ב?בוקר|ב?ערב|ב?צהריים|אחרי? הצהריים|אחה[\"'״׳]*\s*צ)")
+_DAY_ONLY_RE = re.compile(r"(?:ב?יום\s+)?(?:ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)")
+_DANGLING_RE = re.compile(r"(?:^|\s)(?:ל|ל?שלב|ל?גילי?|ל?גילאי|מ|ב|ו)(?=$|\s*\()")
+# "במיוחד לחנוכה", "חדש!": worth showing, but not the activity's name.
+_PROMO_RE = re.compile(r"(?:ב?מיוחד ל|לכבוד |חדש\b).{0,25}")
+_STAGE_ONLY_RE = re.compile(rf"(?:ל?שלב\s+)?{_STAGE}")
 
 
 def strip_date_prefix(text: str) -> tuple[tuple[int, int, int | None] | None, str]:
@@ -56,26 +89,80 @@ def parse_time_of_day(text: str) -> str | None:
     return None
 
 
+def _to_months(text: str, unit_from: str, stages: dict[str, int]) -> int:
+    for stage, months in stages.items():
+        if text.startswith(stage):
+            return months
+    for word, months in _WORD_AGES.items():
+        if text.startswith(word):
+            return months
+    value = float(re.match(r"\d+(?:\.\d+)?", text).group(0))
+    return round(value if re.search("ח", unit_from) else value * 12)
+
+
+def _read_age(match: re.Match) -> tuple[int, int | None] | None:
+    groups = match.groupdict()
+    if groups.get("only"):
+        stage = groups["only"]
+        return _STAGE_START[stage], _STAGE_END["עמידה"] if stage == "זחילה" else None
+
+    low, high = groups.get("low"), groups.get("high")
+    low_months = 0
+    if low:
+        # In "6-16 חוד'" the unit is written once, after the second number.
+        both_numbers = bool(high) and low[0].isdigit() and high[0].isdigit()
+        low_months = _to_months(low, high if both_numbers else low, _STAGE_START)
+    if not high:
+        return low_months, None
+    if "צעדים ראשונים" in high:
+        high_months = _STAGE_END["צעדים ראשונים"]
+    else:
+        high_months = _to_months(high, high, _STAGE_END)
+    return (low_months, high_months) if low_months <= high_months else None
+
+
 def parse_age(text: str) -> tuple[str | None, int | None, int | None]:
-    """Returns (age_label, age_min_months, age_max_months)."""
-    match = _AGE_MONTHS_RANGE_RE.search(text)
-    if match:
-        low, high = float(match.group(1)), float(match.group(2))
-        return match.group(0).strip(), int(low), int(high)
+    """Returns (age_label, age_min_months, age_max_months).
 
-    match = _AGE_YEARS_RANGE_RE.search(text)
-    if match:
-        low = float(match.group(1))
-        high = float(match.group(2)) if match.group(2) else None
-        return (
-            match.group(0).strip(),
-            round(low * 12),
-            round(high * 12) if high is not None else None,
+    Titles often state the age twice ("הליכה עד 3 - פעילות לשלב הליכה עד גיל 3").
+    The last mention is the complete one, so that is the one used.
+    """
+    found: list[tuple[int, int, str, tuple[int, int | None]]] = []
+    for pattern in _AGE_PATTERNS:
+        for match in pattern.finditer(text):
+            # Patterns go from most to least specific, so a later one may not
+            # reinterpret a piece of text that is already understood.
+            if any(match.start() < end and start < match.end() for start, end, _, _ in found):
+                continue
+            months = _read_age(match)
+            if months is not None:
+                label = re.sub(r"\s+", " ", match.group(0)).strip(" -–")
+                found.append((match.start(), match.end(), label.removeprefix("שלב ").strip(), months))
+    if not found:
+        return None, None, None
+    _, _, label, (low, high) = max(found)
+    return label, low, high
+
+
+def split_title(text: str) -> tuple[str, str | None]:
+    """Splits a guide title into (name, details), dropping the time of day, the
+    day name and the age, which the app shows separately."""
+    parts = []
+    for part in _TITLE_SEPARATOR_RE.split(re.sub(r"[\s*]+", " ", text)):
+        for pattern in _AGE_PATTERNS[:-1]:
+            part = pattern.sub(" ", part)
+        part = re.sub(r"\s+", " ", part).strip(" ,.|-–")
+        while _DANGLING_RE.search(part):
+            part = _DANGLING_RE.sub("", part).strip(" ,.|-–")
+        is_label = (
+            _TIME_ONLY_RE.fullmatch(part)
+            or _DAY_ONLY_RE.fullmatch(part)
+            or _STAGE_ONLY_RE.fullmatch(part)
+            or not re.search(r"[^\W\d_]{2}", part)
         )
-
-    match = _AGE_UP_TO_RE.search(text)
-    if match:
-        high = float(match.group(1))
-        return match.group(0).strip(), 0, round(high * 12)
-
-    return None, None, None
+        if not is_label and part not in parts:
+            parts.append(part)
+    if not parts:
+        return text.strip(), None
+    parts.sort(key=lambda part: bool(_PROMO_RE.fullmatch(part)))
+    return parts[0], " · ".join(parts[1:]) or None

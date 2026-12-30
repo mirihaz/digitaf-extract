@@ -1,0 +1,40 @@
+# Node / Next.js
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+out/
+**/out/
+frontend/.env.local
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Env files
+.env
+
+# Git
+.git/
+
+# Docker
+docker/volumes/
+
+# Local dev scratch
+.devdata/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+
+# Claude Code local config
+.claude/

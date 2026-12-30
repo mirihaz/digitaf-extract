@@ -15,16 +15,17 @@ const theme = createTheme(
         paper: "#FFFFFF",
       },
       primary: {
-        main: "#7C9DAE",
+        main: "#3D5A68",
         contrastText: "#FFFFFF",
       },
       secondary: {
         main: "#D2A24C",
         contrastText: "#3D362C",
       },
+      divider: "#E0D5C2",
       text: {
         primary: "#3D362C",
-        secondary: "#8A7F6D",
+        secondary: "#6B6152",
       },
     },
     shape: {

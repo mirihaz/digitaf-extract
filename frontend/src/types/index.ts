@@ -1,37 +1,49 @@
-// Types mirroring backend Pydantic schemas (EventOut, LocationOut).
+// The shape of public/data/activities.json, written by parser/digitaf_parser/update.py.
 
 export type TimeOfDay = "morning" | "afternoon" | "evening";
 
-export interface Location {
-  id: number;
+export interface Place {
   name: string;
   area: string | null;
-  address: string | null;
-  latitude: number | null;
-  longitude: number | null;
+  lat: number | null;
+  lng: number | null;
 }
 
-export interface Event {
+export interface Activity {
+  id: string;
+  place: string;
+  date: string; // YYYY-MM-DD
+  time: TimeOfDay | null;
+  title: string;
+  details: string | null;
+  online: boolean;
+  ageLabel: string | null;
+  ageMin: number | null; // months
+  ageMax: number | null; // months
+  url: string | null;
+}
+
+export interface Guide {
   id: number;
   title: string;
-  description: string | null;
-  event_date: string; // YYYY-MM-DD
-  start_time: string | null; // HH:MM:SS
-  time_of_day: TimeOfDay | null;
-  age_label: string | null;
-  age_min_months: number | null;
-  age_max_months: number | null;
-  registration_url: string | null;
-  location: Location;
+  start: string;
+  end: string;
 }
 
-export interface EventFilters {
-  dateFrom: string;
-  dateTo?: string;
-  area?: string;
-  locationId?: number;
-  ageMonths?: number;
-  timeOfDay?: TimeOfDay;
+export interface ActivitiesFile {
+  updatedAt: string;
+  guides: Guide[];
+  places: Place[];
+  activities: Activity[];
 }
 
-export type CalendarView = "month" | "week" | "day";
+export interface Coordinates {
+  lat: number;
+  lng: number;
+}
+
+/** An activity with its place and, once the parent shares a location, its distance. */
+export interface LocatedActivity extends Omit<Activity, "place"> {
+  place: Place;
+  distanceKm: number | null;
+}

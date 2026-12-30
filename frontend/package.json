@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "tsx --test src/lib/*.test.ts"
   },
   "dependencies": {
     "@emotion/react": "11.13.0",
@@ -30,6 +31,7 @@
     "@types/react-dom": "19.2.3",
     "eslint": "8.57.0",
     "eslint-config-next": "15.5.22",
+    "tsx": "^4.23.18",
     "typescript": "5.5.4"
   }
 }
